@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tapaasana Diagnostics – Daily & Monthly Report</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#f4f6f8;padding:20px}
+h2,h3{text-align:center}
+.header{text-align:center;margin-bottom:15px}
+.header img{max-height:60px;margin-bottom:5px}
+.header h2{margin:5px 0}
+table{width:100%;border-collapse:collapse;background:#fff;margin-bottom:20px}
+th,td{border:1px solid #ccc;padding:6px;font-size:13px;text-align:center}
+th{background:#0d6efd;color:#fff;cursor:pointer}
+input{width:100%;border:none;text-align:center}
+input:focus{outline:2px solid #0d6efd}
+button{padding:8px 14px;margin:5px;font-size:14px;cursor:pointer}
+.selected{background:#ffeaa7!important}
+.actions{text-align:center;margin-bottom:10px}
+.whatsapp{background:#25D366;color:#fff;border:none}
+canvas{border:1px solid #ccc;margin-top:10px;max-width:100%}
+</style>
+</head>
+<body>
+
+<div class="header">
+<img src="header.png" alt="Tapaasana Diagnostics Logo">
+<h2>Tapaasana Diagnostics</h2>
+<h3>Daily & Monthly Report</h3>
+</div>
+
+<div class="actions">
+<button onclick="addRow()">➕ Add Row</button>
+<button onclick="selectAll()">📋 Select All</button>
+<button onclick="generateDailyImage()">📸 Daily Image</button>
+<button onclick="generateMonthlyImage()">📸 Monthly Image</button>
+<button onclick="downloadDailyPDF()">📄 Daily PDF</button>
+<button onclick="downloadMonthlyPDF()">📄 Monthly PDF</button>
+</div>
+
+<table id="reportTable">
+<thead>
+<tr>
+<th>#</th>
+<th onclick="selectColumn(1)">Date</th>
+<th onclick="selectColumn(2)">Day Collection</th>
+<th onclick="selectColumn(3)">Paytm</th>
+<th onclick="selectColumn(4)">Card</th>
+<th onclick="selectColumn(5)">Cash</th>
+<th onclick="selectColumn(6)">Total Patient</th>
+<th onclick="selectColumn(7)">Lab</th>
+<th onclick="selectColumn(8)">X-Ray</th>
+<th onclick="selectColumn(9)">Scan</th>
+<th onclick="selectColumn(10)">ECG</th>
+<th onclick="selectColumn(11)">ECHO</th>
+<th onclick="selectColumn(12)">BP</th>
+<th onclick="selectColumn(13)">GRBS</th>
+<th onclick="selectColumn(14)">Consult</th>
+<th onclick="selectColumn(15)">Staff Leave</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<h3>Monthly Summary</h3>
+<table>
+<tr><th>Total Collection</th><th>Paytm</th><th>Card</th><th>Cash</th><th>Total Patients</th></tr>
+<tr>
+<td id="m_days">0.00</td>
+<td id="m_paytm">0.00</td>
+<td id="m_card">0.00</td>
+<td id="m_cash">0.00</td>
+<td id="m_patient">0</td>
+</tr>
+</table>
+
+<canvas id="reportCanvas" width="900" height="600"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+let selectedRow=null;
+
+function addRow(){
+const tbody=document.querySelector('#reportTable tbody');
+const tr=document.createElement('tr');
+for(let i=0;i<16;i++){
+const td=document.createElement('td');
+if(i===0){td.innerText=tbody.children.length+1;}
+else{const inp=document.createElement('input');inp.oninput=calculateMonthly;td.appendChild(inp);}tr.appendChild(td);}tr.onclick=()=>selectRow(tr);tbody.appendChild(tr);} 
+
+function selectRow(row){selectedRow=row;clearSelection();row.querySelectorAll('td').forEach(td=>td.classList.add('selected'));}
+
+function selectColumn(i){clearSelection();document.querySelectorAll('#reportTable tr').forEach(r=>{if(r.children[i]) r.children[i].classList.add('selected');});}
+
+function selectAll(){document.querySelectorAll('th,td').forEach(c=>c.classList.add('selected'));}
+
+function clearSelection(){document.querySelectorAll('.selected').forEach(c=>c.classList.remove('selected'));}
+
+function calculateMonthly(){let d=0,p=0,c=0,ca=0,t=0;document.querySelectorAll('#reportTable tbody tr').forEach(r=>{d+=+r.children[2].querySelector('input')?.value||0;p+=+r.children[3].querySelector('input')?.value||0;c+=+r.children[4].querySelector('input')?.value||0;ca+=+r.children[5].querySelector('input')?.value||0;t+=+r.children[6].querySelector('input')?.value||0;});m_days.innerText=d.toFixed(2);m_paytm.innerText=p.toFixed(2);m_card.innerText=c.toFixed(2);m_cash.innerText=ca.toFixed(2);m_patient.innerText=t;}
+
+function drawReport(lines,title){const cv=document.getElementById('reportCanvas');const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#000';ctx.font='20px Arial';ctx.fillText('Tapaasana Diagnostics',280,40);ctx.font='16px Arial';ctx.fillText(title,360,70);ctx.font='14px Arial';let y=110;lines.forEach(l=>{ctx.fillText(l,50,y);y+=24;});}
+
+function generateDailyImage(){const row=selectedRow||document.querySelector('#reportTable tbody tr:last-child');if(!row){alert('No data');return;}const v=i=>row.children[i].querySelector('input')?.value||'';drawReport([
+'Date: '+v(1),
+'Collection: ₹'+v(2),
+'Paytm: ₹'+v(3)+'  Card: ₹'+v(4)+'  Cash: ₹'+v(5),
+'Total Patients: '+v(6),
+'Lab: '+v(7)+'  X-Ray: '+v(8)+'  Scan: '+v(9),
+'ECG: '+v(10)+'  ECHO: '+v(11),
+'BP: '+v(12)+'  GRBS: '+v(13)+'  Consult: '+v(14),
+'Staff Leave: '+v(15)
+],'Daily Report');}
+
+function generateMonthlyImage(){drawReport([
+'Total Collection: ₹'+m_days.innerText,
+'Paytm: ₹'+m_paytm.innerText+'  Card: ₹'+m_card.innerText+'  Cash: ₹'+m_cash.innerText,
+'Total Patients: '+m_patient.innerText
+],'Monthly Summary');}
+
+function downloadDailyPDF(){const {jsPDF}=window.jspdf;const pdf=new jsPDF();pdf.text('Tapaasana Diagnostics – Daily Report',20,20);const cv=document.getElementById('reportCanvas');pdf.addImage(cv.toDataURL('image/png'),'PNG',15,30,180,120);pdf.save('Daily_Report.pdf');}
+
+function downloadMonthlyPDF(){const {jsPDF}=window.jspdf;const pdf=new jsPDF();pdf.text('Tapaasana Diagnostics – Monthly Report',20,20);const cv=document.getElementById('reportCanvas');pdf.addImage(cv.toDataURL('image/png'),'PNG',15,30,180,120);pdf.save('Monthly_Report.pdf');}
+
+addRow();
+</script>
+</body>
+</html>
